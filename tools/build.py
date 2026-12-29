@@ -26,7 +26,10 @@ def main():
     assert ktest.main(), '가타카나 훅 흉내기 실패'
     dk, kimg, _ = khook.build(disc.read('/0.BIN', 1))                 # 이름·무기 한글(8×8 캐시 훅) — 문자열·입구 덮개
     parts, lab, _ = M.blob(extra=(khook.KBASE, kimg))                  # 훅 실행 이미지는 자막 RUN 뒤 0x060FD000 에 같이 풂
+    import ioguard, iotest
+    dk, _ = ioguard.patch(dk, ioguard.free_area(disc.read('/0.BIN', 1)))   # 읽기 작업 머리 버퍼 순서 지키기(결과 화면 글자 겹침)
     bin0 = M.patch_0bin(dk, parts, lab)
+    assert iotest.main(bin0), '읽기 순서 흉내기 실패'
     for k in (1, 2):
         files = {'/0.BIN': bin0}
         files['/S1/IFF.Z'] = iffkr.build(disc.read('/S1/IFF.Z', k), khook.table()[1])   # 메뉴 16×16 글꼴 가나 칸 → 한글(F3 이름)

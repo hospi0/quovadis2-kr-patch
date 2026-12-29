@@ -7,12 +7,13 @@ r"""쿼바디스 2 배포 묶음 — dist/QuoVadis2_KR_<VER>/ : 장마다 트랙
 import hashlib, os, shutil, subprocess, sys, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 
-VER = 'v0.8'
+VER = os.environ.get('QV_VER') or 'v0.8'         # 실기 테스트용 묶음은 «v0.8-test1» 꼴 → readme 머리에 안내가 붙음
+TEST = '-test' in VER
 XDELTA = r'C:\claude\utils\xdelta.exe'
-ROMS = r'C:\claude\roms\ss\완료'
+ROMS = os.environ.get('QV_ROMS') or r'C:\claude\roms\ss\완료'
 OUT = os.environ.get('QV_OUT') or os.path.join(ROOT, 'work', 'out_now')
 NAME = 'QuoVadis2_KR_' + VER
-TITLE = '쿼바디스2 - 혹성강습 오반 레이 (QuoVadis 2 - Wakusei Kyoushuu Ovan Rei, 세가 새턴 일본판) 한글 패치 ' + VER   # 공식 한글 제목(하스피 2026-10-11)
+TITLE = '쿼바디스2 - 혹성강습 오반 레이 (QuoVadis 2 - Wakusei Kyoushuu Ovan Rei, 세가 새턴 일본판) 한글 패치 ' + VER + (' [실기 테스트용]' if TEST else '')   # 공식 한글 제목(하스피 2026-10-11)
 DISCS = [(1, 2, (1,)), (2, 2, (1,))]             # (장, 트랙 수, 패치할 트랙)
 
 
@@ -27,6 +28,25 @@ def md5(p):
             h.update(b)
     return h.hexdigest().upper()
 
+
+TESTNOTE = """
+★★★ 실기 테스트용입니다 - 정식 배포판이 아닙니다 ★★★
+
+  실제 새턴에서 확인받으려고 올린 판입니다. 만든 쪽에서는 아직 실기로
+  확인하지 못했습니다. 그냥 즐기실 분은 정식판(v0.8)을 쓰세요.
+
+  v0.8 과 다른 점
+    - 미션 결과 화면 목록에서 서로 다른 글자가 위아래로 겹쳐 나온다는 제보에 대한
+      수정을 넣었습니다(글꼴 파일을 읽는 순서가 꼬이지 않게 함). 번역·그림은 v0.8 과 같습니다.
+
+  확인 부탁드리는 것
+    1) 미션을 마친 뒤 결과 화면의 병기·무기 목록 글자가 바르게 나오는지
+    2) 메뉴·미션 불러오기·대사 자막이 전처럼 나오고, 멈추는 곳이 없는지
+    3) 문제가 있으면 화면 사진과 함께 본체 종류, 읽기 장치(CD-R·Fenrir·Satiator·
+       MODE 등), 패치하지 않은 원본에서도 같은지 알려 주세요
+
+  세이브는 미리 따로 복사해 두시는 편이 안전합니다.
+"""
 
 HEAD = """{tracks}개의 트랙으로 이루어진 {rom} 의
 트랙 {t}번에 패치하시면 됩니다.
@@ -109,7 +129,7 @@ def main():
             b = '%s (Track %d).bin' % (rom(n), t)
             src = os.path.join(ROMS, rom(n), b); out = os.path.join(OUT, b)
             patch = '%s_Disc%d_Track%d.xdelta' % (NAME, n, t); pp = os.path.join(d, patch)
-            if not only: subprocess.run([XDELTA, '-e', '-9', '-f', '-s', src, out, pp], check=True)
+            if not only: subprocess.run([XDELTA, '-e', '-9', '-A=', '-f', '-s', src, out, pp], check=True)
             chk = os.path.join(d, '_check.bin')
             subprocess.run([XDELTA, '-d', '-f', '-s', src, pp, chk], check=True)
             o, want, got = md5(src), md5(out), md5(chk)
@@ -121,7 +141,7 @@ def main():
             bins.append('       "%s"' % b)
             print('%d장 트랙 %d 원본md5 %s → 패치md5 %s · %s %d B' % (n, t, o, want, patch, os.path.getsize(pp)))
     shutil.copy2(XDELTA, os.path.join(d, 'xdelta.exe'))
-    readme = TITLE + '\n' + '=' * 60 + '\n\n' + '\n\n'.join(heads) + BODY.format(bins='\n'.join(bins))
+    readme = TITLE + '\n' + '=' * 60 + '\n' + (TESTNOTE if TEST else '') + '\n' + '\n\n'.join(heads) + BODY.format(bins='\n'.join(bins))
     open(os.path.join(d, 'readme.txt'), 'wb').write(readme.replace('\n', '\r\n').encode('cp949'))
     open(os.path.join(d, '한글패치_적용.bat'), 'wb').write(BAT.format(blocks=''.join(blocks)).replace('\n', '\r\n').encode('cp949'))
     z = os.path.join(ROOT, 'dist', NAME + '.zip')
